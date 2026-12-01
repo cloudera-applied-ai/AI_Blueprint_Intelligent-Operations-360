@@ -1,0 +1,17 @@
+.env
+.env.local
+*.key
+node_modules/
+.claude/
+**/web/dist/
+dist/
+*.log
+.DS_Store
+core
+core.*
+__pycache__/
+*.pyc
+**/web/dist-*/
+
+# LLM settings saved by the application (holds API keys)
+.themepark/

@@ -1,0 +1,17 @@
+.git
+.gitignore
+node_modules
+npm-debug.log*
+Dockerfile
+.dockerignore
+docker-compose.yml
+*.md
+.env
+.env.*
+!.env.example
+core
+core.*
+*.duckdb
+*.wal
+*.key
+.DS_Store

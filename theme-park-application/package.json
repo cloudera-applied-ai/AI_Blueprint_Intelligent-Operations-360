@@ -1,0 +1,60 @@
+{
+  "name": "theme-park-application",
+  "version": "2.0.0",
+  "description": "Theme park analytics application. React dashboard plus LLM, vector search and autonomous agents over data ingested from the Data Generator via NiFi, Kafka, Spark, Iceberg and Impala.",
+  "main": "server/index.js",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "concurrently -n api,web -c blue,green \"node --watch server/index.js\" \"vite --config web/vite.config.mjs\"",
+    "dev:api": "node --watch server/index.js",
+    "dev:web": "vite --config web/vite.config.mjs",
+    "build": "vite build --config web/vite.config.mjs",
+    "preview": "vite preview --config web/vite.config.mjs",
+    "lint": "eslint server web/src",
+    "test": "node test/sql.test.js && node test/llm.test.js && node test/deployment.test.js && node test/analytics.test.js && node test/operations.test.js && node test/harness.test.js",
+    "test:harness": "node test/harness.test.js",
+    "test:analytics": "node test/analytics.test.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
+    "@pinecone-database/pinecone": "^4.0.0",
+    "@slack/web-api": "^7.10.0",
+    "@tanstack/react-query": "^5.87.1",
+    "compression": "^1.7.5",
+    "cors": "^2.8.5",
+    "date-fns": "^4.1.0",
+    "dotenv": "^17.2.1",
+    "express": "^4.21.5",
+    "helmet": "^8.1.0",
+    "hive-driver": "^1.0.1",
+    "kafkajs": "^2.2.4",
+    "lucide-react": "^0.542.0",
+    "morgan": "^1.10.1",
+    "nodemailer": "^7.0.5",
+    "pg": "^8.13.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-hook-form": "^7.54.2",
+    "react-hot-toast": "^2.6.0",
+    "react-router-dom": "^7.8.2",
+    "recharts": "^2.13.3",
+    "ws": "^8.18.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.35.0",
+    "@vitejs/plugin-react": "^5.0.3",
+    "autoprefixer": "^10.4.21",
+    "concurrently": "^9.1.0",
+    "eslint": "^9.35.0",
+    "eslint-plugin-react": "^7.37.2",
+    "eslint-plugin-react-hooks": "^5.1.0",
+    "globals": "^14.0.0",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^3.4.17",
+    "vite": "^7.1.6"
+  }
+}

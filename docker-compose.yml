@@ -1,0 +1,155 @@
+# Theme Park - data generator only, as a NasDeep git project.
+#
+#   postgres     generator's database                  127.0.0.1:5432
+#   generator    simulation, live API and /ws          0.0.0.0:8707
+#
+# No gateway: point your own reverse proxy at the generator's port
+# (GENERATOR_PORT, default 8707) and let it handle HTTPS. It must pass
+# WebSocket upgrades through for /ws.
+#
+# The generator checks its own callers (src/lib/auth.js). Set both tokens
+# (openssl rand -hex 32 each); with either unset, that scope is refused:
+#   GENERATOR_TOKEN         the Cloudera AI application: live API, /ws, control
+#   GENERATOR_INGEST_TOKEN  the NiFi flow: the /api/export change feed only
+#
+# Changed for NasDeep, which refuses anything that reads or mounts a path on
+# the appliance:
+#   - no `include:`. The generator's services (postgres, generator, pgadmin)
+#     are written out here from theme-park-data-generator/docker-compose.yml,
+#     its build context prefixed with ./theme-park-data-generator.
+#   - no bind mounts. Postgres's init scripts are `configs:`, files inside the
+#     checkout, which NasDeep allows. The generator's ./data mount is gone:
+#     the directory is empty in the repository and the image already makes
+#     /app/data.
+#   - the generator publishes on 0.0.0.0 by default (GENERATOR_BIND_ADDR):
+#     127.0.0.1 on the appliance is reachable from nothing but the appliance,
+#     so a reverse proxy elsewhere could not reach it. Postgres and pgAdmin
+#     stay on 127.0.0.1 (BIND_ADDR).
+
+name: theme-park
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tp-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-themepark}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-themepark}
+      POSTGRES_DB: ${POSTGRES_DB:-themepark}
+      # Deterministic ordering and timestamps regardless of host locale.
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+      TZ: UTC
+      PGTZ: UTC
+    # wal_level=logical is required for the CDC path (db/init/03_cdc.sql).
+    command:
+      - postgres
+      - -c
+      - wal_level=logical
+      - -c
+      - max_wal_senders=10
+      - -c
+      - max_replication_slots=10
+      - -c
+      - max_connections=200
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - work_mem=16MB
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # Run in lexical order on first init only. To re-run them, delete the
+    # project's pgdata volume.
+    configs:
+      - source: pg-01-schema
+        target: /docker-entrypoint-initdb.d/01_schema.sql
+      - source: pg-02-indexes
+        target: /docker-entrypoint-initdb.d/02_indexes.sql
+      - source: pg-03-cdc
+        target: /docker-entrypoint-initdb.d/03_cdc.sql
+      - source: pg-04-analytics-indexes
+        target: /docker-entrypoint-initdb.d/04_analytics_indexes.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-themepark} -d ${POSTGRES_DB:-themepark}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  generator:
+    build:
+      context: ./theme-park-data-generator
+      dockerfile: Dockerfile
+    container_name: tp-generator
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      TZ: UTC
+      PORT: 8707
+      HOST: 0.0.0.0
+      PGHOST: postgres
+      PGPORT: 5432
+      PGUSER: ${POSTGRES_USER:-themepark}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-themepark}
+      PGDATABASE: ${POSTGRES_DB:-themepark}
+      PG_POOL_MAX: ${PG_POOL_MAX:-20}
+      # Simulation shape
+      TOTAL_USERS: ${TOTAL_USERS:-2000}
+      TARGET_ACTIVE_VISITORS: ${TARGET_ACTIVE_VISITORS:-800}
+      MAX_ACTIVE_VISITORS: ${MAX_ACTIVE_VISITORS:-1500}
+      BACKFILL_DAYS: ${BACKFILL_DAYS:-365}
+      # Set a fixed seed for reproducible datasets; omit for a random one.
+      GENERATOR_SEED: ${GENERATOR_SEED:-12345}
+      # Run the historical backfill on first boot if the DB is empty.
+      AUTO_BACKFILL: ${AUTO_BACKFILL:-true}
+      CONFIG_ENCRYPTION_KEY: ${CONFIG_ENCRYPTION_KEY:-}
+      GENERATOR_TOKEN: ${GENERATOR_TOKEN:-}
+      GENERATOR_INGEST_TOKEN: ${GENERATOR_INGEST_TOKEN:-}
+    ports:
+      - "${GENERATOR_BIND_ADDR:-0.0.0.0}:${GENERATOR_PORT:-8707}:8707"
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:8707/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    # Single replica only: the simulator owns wall-clock timers, and a second
+    # replica would double-count every visitor and purchase.
+    deploy:
+      replicas: 1
+      resources:
+        limits:
+          memory: 2G
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: tp-pgadmin
+    restart: unless-stopped
+    profiles: ["tools"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@local.dev}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${PGADMIN_PORT:-5050}:80"
+
+configs:
+  pg-01-schema:
+    file: ./theme-park-data-generator/db/init/01_schema.sql
+  pg-02-indexes:
+    file: ./theme-park-data-generator/db/init/02_indexes.sql
+  pg-03-cdc:
+    file: ./theme-park-data-generator/db/init/03_cdc.sql
+  pg-04-analytics-indexes:
+    file: ./theme-park-data-generator/db/init/04_analytics_indexes.sql
+
+volumes:
+  pgdata:

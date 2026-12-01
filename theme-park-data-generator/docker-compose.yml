@@ -1,0 +1,136 @@
+# Theme Park Data Generator — local stack.
+#
+# Brings up Postgres (with logical replication enabled for the NiFi CDC path)
+# and the generator itself. The CDP services (NiFi, Kafka, Spark, Impala) are
+# NOT here by design — the Application repo connects to existing CDP/CAI
+# services via config rather than standing up infrastructure.
+#
+#   docker compose up -d
+#   docker compose --profile tools up -d     # adds pgAdmin
+#   docker compose logs -f generator
+#   docker compose exec generator npm run verify
+
+name: theme-park-data-generator
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tp-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-themepark}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-themepark}
+      POSTGRES_DB: ${POSTGRES_DB:-themepark}
+      # Deterministic ordering and timestamps regardless of host locale.
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+      TZ: UTC
+      PGTZ: UTC
+    # wal_level=logical is required for the CDC path (db/init/03_cdc.sql).
+    # The max_* settings leave room for NiFi/Debezium slots alongside any replica.
+    command:
+      - postgres
+      - -c
+      - wal_level=logical
+      - -c
+      - max_wal_senders=10
+      - -c
+      - max_replication_slots=10
+      - -c
+      - max_connections=200
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - work_mem=16MB
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Scripts in this directory run in lexical order on first init only.
+      # To re-run them: docker compose down -v
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-themepark} -d ${POSTGRES_DB:-themepark}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  generator:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tp-generator
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      TZ: UTC
+      PORT: 8100
+      HOST: 0.0.0.0
+      PGHOST: postgres
+      PGPORT: 5432
+      PGUSER: ${POSTGRES_USER:-themepark}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-themepark}
+      PGDATABASE: ${POSTGRES_DB:-themepark}
+      PG_POOL_MAX: ${PG_POOL_MAX:-20}
+      # Simulation shape
+      TOTAL_USERS: ${TOTAL_USERS:-2000}
+      TARGET_ACTIVE_VISITORS: ${TARGET_ACTIVE_VISITORS:-800}
+      MAX_ACTIVE_VISITORS: ${MAX_ACTIVE_VISITORS:-1500}
+      BACKFILL_DAYS: ${BACKFILL_DAYS:-365}
+      # Set a fixed seed for reproducible datasets; omit for a random one.
+      GENERATOR_SEED: ${GENERATOR_SEED:-12345}
+      # Run the historical backfill on first boot if the DB is empty.
+      AUTO_BACKFILL: ${AUTO_BACKFILL:-true}
+      # Encryption key for the api_keys/configurations tables. MUST be provided
+      # in any real deployment — the container will not write a key file.
+      CONFIG_ENCRYPTION_KEY: ${CONFIG_ENCRYPTION_KEY:-}
+      # Access control (src/lib/auth.js). Unset tokens refuse their scope;
+      # GENERATOR_AUTH=off opens everything, for local development only.
+      GENERATOR_TOKEN: ${GENERATOR_TOKEN:-}
+      GENERATOR_INGEST_TOKEN: ${GENERATOR_INGEST_TOKEN:-}
+      GENERATOR_AUTH: ${GENERATOR_AUTH:-on}
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${GENERATOR_PORT:-8100}:8100"
+    volumes:
+      # Static inputs only (e.g. cruise_ship_info.csv). No writable state.
+      - ./data:/app/data:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:8100/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    # IMPORTANT: single replica only.
+    #
+    # The simulator owns several wall-clock timers — a 5s movement tick, a 15s
+    # visitor-flow interval, and seven cron jobs (weather, purchases, visitors,
+    # social posts, IoT, state snapshot, daily cleanup). A second replica would
+    # independently admit visitors and generate purchases, double-counting
+    # everything. Scaling this service requires leader election first.
+    deploy:
+      replicas: 1
+      resources:
+        limits:
+          memory: 2G
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: tp-pgadmin
+    restart: unless-stopped
+    profiles: ["tools"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@local.dev}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${PGADMIN_PORT:-5050}:80"
+
+volumes:
+  pgdata:
+    driver: local

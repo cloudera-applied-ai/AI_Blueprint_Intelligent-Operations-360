@@ -1,0 +1,758 @@
+{
+  "flowContents": {
+    "identifier": "e06905f5-786d-53b6-a0d7-cdb852309564",
+    "instanceIdentifier": "708b8c16-bf00-509a-b37e-51c1101297d0",
+    "name": "Theme Park Ingest",
+    "comments": "Generator change feed -> Kafka. Built by cdp/nifi/build_flow.py; see cdp/nifi/README.md.",
+    "position": {
+      "x": 0.0,
+      "y": 0.0
+    },
+    "processGroups": [],
+    "remoteProcessGroups": [],
+    "processors": [
+      {
+        "identifier": "d19dc10f-d7e1-5597-ab07-9bf2b06e8f3a",
+        "instanceIdentifier": "2d7e769b-b7f4-573c-a7d0-8cc556ae17d3",
+        "name": "Poll",
+        "comments": "Asks the generator for changes once a second; the loop below drains a backlog faster.",
+        "position": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "type": "org.apache.nifi.processors.standard.GenerateFlowFile",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-standard-nar",
+          "version": "2.6.0"
+        },
+        "properties": {
+          "File Size": "0B",
+          "Batch Size": "1",
+          "Data Format": "Text",
+          "Unique FlowFiles": "false"
+        },
+        "propertyDescriptors": {},
+        "style": {},
+        "schedulingPeriod": "1 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "PRIMARY",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 0,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 10,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "e06905f5-786d-53b6-a0d7-cdb852309564"
+      },
+      {
+        "identifier": "6bcce0cb-f54b-5e43-a830-17f4be6b49cd",
+        "instanceIdentifier": "1a61e14e-700f-5641-9791-663cff39eba0",
+        "name": "Fetch changes",
+        "comments": "200: a JSON array of rows, described by the x-export-* headers. 204: nothing new.",
+        "position": {
+          "x": 0.0,
+          "y": 250.0
+        },
+        "type": "org.apache.nifi.processors.standard.InvokeHTTP",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-standard-nar",
+          "version": "2.6.0"
+        },
+        "properties": {
+          "HTTP/2 Disabled": "False",
+          "Connection Timeout": "10 secs",
+          "Socket Read Timeout": "60 secs",
+          "Socket Write Timeout": "30 secs",
+          "Request Date Header Enabled": "True",
+          "Response Redirects Enabled": "False",
+          "Request User-Agent": "themepark-nifi-ingest",
+          "X-Generator-Token": "#{generator.ingest.token}",
+          "HTTP Method": "GET",
+          "HTTP URL": "#{generator.url}/api/export/next?consumer=#{export.consumer}&limit=#{export.batch.size}",
+          "Request Body Enabled": "false",
+          "Response Generation Required": "false"
+        },
+        "propertyDescriptors": {
+          "X-Generator-Token": {
+            "name": "X-Generator-Token",
+            "displayName": "X-Generator-Token",
+            "identifiesControllerService": false,
+            "sensitive": true,
+            "dynamic": true
+          }
+        },
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 0,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [
+          "Failure",
+          "No Retry",
+          "Original",
+          "Retry"
+        ],
+        "scheduledState": "ENABLED",
+        "retryCount": 10,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "e06905f5-786d-53b6-a0d7-cdb852309564"
+      },
+      {
+        "identifier": "f815f8f1-ed1e-5224-a4f7-c381269b83c2",
+        "instanceIdentifier": "e39d9e0a-ecf9-5d14-b076-253660313180",
+        "name": "Has changes",
+        "comments": "",
+        "position": {
+          "x": 0.0,
+          "y": 500.0
+        },
+        "type": "org.apache.nifi.processors.standard.RouteOnAttribute",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-standard-nar",
+          "version": "2.6.0"
+        },
+        "properties": {
+          "Routing Strategy": "Route to Property name",
+          "changes": "${invokehttp.status.code:equals(200)}"
+        },
+        "propertyDescriptors": {},
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 0,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [
+          "unmatched"
+        ],
+        "scheduledState": "ENABLED",
+        "retryCount": 10,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "e06905f5-786d-53b6-a0d7-cdb852309564"
+      },
+      {
+        "identifier": "a3bb2ed4-01fc-5ce1-ae28-0d3970f03519",
+        "instanceIdentifier": "97c9145e-fb67-5162-b8ed-2114e89dc5df",
+        "name": "Publish to Kafka",
+        "comments": "One message per row. A failed batch is not committed and comes back when its lease lapses.",
+        "position": {
+          "x": 0.0,
+          "y": 750.0
+        },
+        "type": "org.apache.nifi.kafka.processors.PublishKafka",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-kafka-nar",
+          "version": "2.6.0"
+        },
+        "properties": {
+          "Kafka Connection Service": "1e29254f-34ba-54f6-83a2-01706fb8dff1",
+          "Topic Name": "#{kafka.topic.prefix}.${'x-export-topic'}",
+          "Failure Strategy": "Route to Failure",
+          "acks": "all",
+          "compression.type": "lz4",
+          "max.request.size": "4 MB",
+          "Transactions Enabled": "false",
+          "Record Reader": "ba2a2d06-e46d-54f5-921b-d0a9ce154643",
+          "Record Writer": "d86e5264-d5aa-55a9-b102-0a74f5bfb62a",
+          "Publish Strategy": "USE_VALUE",
+          "Message Key Field": "_key"
+        },
+        "propertyDescriptors": {
+          "Kafka Connection Service": {
+            "name": "Kafka Connection Service",
+            "displayName": "Kafka Connection Service",
+            "identifiesControllerService": true,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Record Reader": {
+            "name": "Record Reader",
+            "displayName": "Record Reader",
+            "identifiesControllerService": true,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Record Writer": {
+            "name": "Record Writer",
+            "displayName": "Record Writer",
+            "identifiesControllerService": true,
+            "sensitive": false,
+            "dynamic": false
+          }
+        },
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 0,
+        "concurrentlySchedulableTaskCount": 2,
+        "autoTerminatedRelationships": [
+          "failure"
+        ],
+        "scheduledState": "ENABLED",
+        "retryCount": 10,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "e06905f5-786d-53b6-a0d7-cdb852309564"
+      },
+      {
+        "identifier": "a4eb3511-6a97-5a4f-ae7e-92c29190d37e",
+        "instanceIdentifier": "5df107c8-d1c1-5440-bda7-d59019fab3a8",
+        "name": "Commit cursor",
+        "comments": "Advances the cursor only after Kafka acknowledged every row.",
+        "position": {
+          "x": 0.0,
+          "y": 1000.0
+        },
+        "type": "org.apache.nifi.processors.standard.InvokeHTTP",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-standard-nar",
+          "version": "2.6.0"
+        },
+        "properties": {
+          "HTTP/2 Disabled": "False",
+          "Connection Timeout": "10 secs",
+          "Socket Read Timeout": "60 secs",
+          "Socket Write Timeout": "30 secs",
+          "Request Date Header Enabled": "True",
+          "Response Redirects Enabled": "False",
+          "Request User-Agent": "themepark-nifi-ingest",
+          "X-Generator-Token": "#{generator.ingest.token}",
+          "HTTP Method": "POST",
+          "HTTP URL": "#{generator.url}/api/export/commit?consumer=#{export.consumer}&table=${'x-export-table'}&cursor=${'x-export-cursor'}",
+          "Request Body Enabled": "false",
+          "Response Body Ignored": "true"
+        },
+        "propertyDescriptors": {
+          "X-Generator-Token": {
+            "name": "X-Generator-Token",
+            "displayName": "X-Generator-Token",
+            "identifiesControllerService": false,
+            "sensitive": true,
+            "dynamic": true
+          }
+        },
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 0,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [
+          "Failure",
+          "No Retry",
+          "Response",
+          "Retry"
+        ],
+        "scheduledState": "ENABLED",
+        "retryCount": 10,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "e06905f5-786d-53b6-a0d7-cdb852309564"
+      },
+      {
+        "identifier": "44025f53-6ec3-596f-b847-f368deea5fe7",
+        "instanceIdentifier": "59133275-bf33-5f31-bffe-3231c073bad2",
+        "name": "More waiting",
+        "comments": "A full batch means a backlog: fetch again now instead of waiting for the next poll.",
+        "position": {
+          "x": 450.0,
+          "y": 1000.0
+        },
+        "type": "org.apache.nifi.processors.standard.RouteOnAttribute",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-standard-nar",
+          "version": "2.6.0"
+        },
+        "properties": {
+          "Routing Strategy": "Route to Property name",
+          "more": "${'x-export-more':equals('true')}"
+        },
+        "propertyDescriptors": {},
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 0,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [
+          "unmatched"
+        ],
+        "scheduledState": "ENABLED",
+        "retryCount": 10,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "e06905f5-786d-53b6-a0d7-cdb852309564"
+      }
+    ],
+    "inputPorts": [],
+    "outputPorts": [],
+    "connections": [
+      {
+        "identifier": "63e19a15-f7e5-5fac-a32b-ab654c0a2d07",
+        "instanceIdentifier": "8d33ba67-20d7-57bf-bfa6-e3f5ec599ac7",
+        "name": "",
+        "source": {
+          "id": "d19dc10f-d7e1-5597-ab07-9bf2b06e8f3a",
+          "type": "PROCESSOR",
+          "groupId": "e06905f5-786d-53b6-a0d7-cdb852309564",
+          "name": "Poll",
+          "comments": ""
+        },
+        "destination": {
+          "id": "6bcce0cb-f54b-5e43-a830-17f4be6b49cd",
+          "type": "PROCESSOR",
+          "groupId": "e06905f5-786d-53b6-a0d7-cdb852309564",
+          "name": "Fetch changes",
+          "comments": ""
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 1,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "partitioningAttribute": "",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "e06905f5-786d-53b6-a0d7-cdb852309564"
+      },
+      {
+        "identifier": "65d35683-c5d2-5267-909b-daf6d80e7332",
+        "instanceIdentifier": "57b5432d-7497-5a2e-ab55-dade9b5665bd",
+        "name": "",
+        "source": {
+          "id": "6bcce0cb-f54b-5e43-a830-17f4be6b49cd",
+          "type": "PROCESSOR",
+          "groupId": "e06905f5-786d-53b6-a0d7-cdb852309564",
+          "name": "Fetch changes",
+          "comments": ""
+        },
+        "destination": {
+          "id": "f815f8f1-ed1e-5224-a4f7-c381269b83c2",
+          "type": "PROCESSOR",
+          "groupId": "e06905f5-786d-53b6-a0d7-cdb852309564",
+          "name": "Has changes",
+          "comments": ""
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "Response"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "partitioningAttribute": "",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "e06905f5-786d-53b6-a0d7-cdb852309564"
+      },
+      {
+        "identifier": "7a8ee9d5-53f7-57b4-96e8-1d2f504ae476",
+        "instanceIdentifier": "60bd3227-a77e-5bfc-ab0d-f60724f0ba9e",
+        "name": "",
+        "source": {
+          "id": "f815f8f1-ed1e-5224-a4f7-c381269b83c2",
+          "type": "PROCESSOR",
+          "groupId": "e06905f5-786d-53b6-a0d7-cdb852309564",
+          "name": "Has changes",
+          "comments": ""
+        },
+        "destination": {
+          "id": "a3bb2ed4-01fc-5ce1-ae28-0d3970f03519",
+          "type": "PROCESSOR",
+          "groupId": "e06905f5-786d-53b6-a0d7-cdb852309564",
+          "name": "Publish to Kafka",
+          "comments": ""
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "changes"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "partitioningAttribute": "",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "e06905f5-786d-53b6-a0d7-cdb852309564"
+      },
+      {
+        "identifier": "925ba492-193f-57b6-9a45-dfae7a82176e",
+        "instanceIdentifier": "ed8fc644-8f67-5192-9f85-d84e0d856798",
+        "name": "",
+        "source": {
+          "id": "a3bb2ed4-01fc-5ce1-ae28-0d3970f03519",
+          "type": "PROCESSOR",
+          "groupId": "e06905f5-786d-53b6-a0d7-cdb852309564",
+          "name": "Publish to Kafka",
+          "comments": ""
+        },
+        "destination": {
+          "id": "a4eb3511-6a97-5a4f-ae7e-92c29190d37e",
+          "type": "PROCESSOR",
+          "groupId": "e06905f5-786d-53b6-a0d7-cdb852309564",
+          "name": "Commit cursor",
+          "comments": ""
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "partitioningAttribute": "",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "e06905f5-786d-53b6-a0d7-cdb852309564"
+      },
+      {
+        "identifier": "73b2b5d1-e553-5ad0-97cf-f125060414a8",
+        "instanceIdentifier": "62135919-67d8-5eea-b4cf-a1f5b2de3979",
+        "name": "",
+        "source": {
+          "id": "a4eb3511-6a97-5a4f-ae7e-92c29190d37e",
+          "type": "PROCESSOR",
+          "groupId": "e06905f5-786d-53b6-a0d7-cdb852309564",
+          "name": "Commit cursor",
+          "comments": ""
+        },
+        "destination": {
+          "id": "44025f53-6ec3-596f-b847-f368deea5fe7",
+          "type": "PROCESSOR",
+          "groupId": "e06905f5-786d-53b6-a0d7-cdb852309564",
+          "name": "More waiting",
+          "comments": ""
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "Original"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "partitioningAttribute": "",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "e06905f5-786d-53b6-a0d7-cdb852309564"
+      },
+      {
+        "identifier": "92e75eff-9af2-5bec-ad1a-f78910a45117",
+        "instanceIdentifier": "13b8b44e-2e0e-5219-b004-72606a6cc265",
+        "name": "",
+        "source": {
+          "id": "44025f53-6ec3-596f-b847-f368deea5fe7",
+          "type": "PROCESSOR",
+          "groupId": "e06905f5-786d-53b6-a0d7-cdb852309564",
+          "name": "More waiting",
+          "comments": ""
+        },
+        "destination": {
+          "id": "6bcce0cb-f54b-5e43-a830-17f4be6b49cd",
+          "type": "PROCESSOR",
+          "groupId": "e06905f5-786d-53b6-a0d7-cdb852309564",
+          "name": "Fetch changes",
+          "comments": ""
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "more"
+        ],
+        "backPressureObjectThreshold": 2,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "partitioningAttribute": "",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "e06905f5-786d-53b6-a0d7-cdb852309564"
+      }
+    ],
+    "labels": [],
+    "funnels": [],
+    "controllerServices": [
+      {
+        "identifier": "ba2a2d06-e46d-54f5-921b-d0a9ce154643",
+        "instanceIdentifier": "35447fed-c1d6-5ea2-8d7c-c92596f1def7",
+        "name": "Change rows (JSON reader)",
+        "comments": "",
+        "type": "org.apache.nifi.json.JsonTreeReader",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-record-serialization-services-nar",
+          "version": "2.6.0"
+        },
+        "properties": {
+          "schema-access-strategy": "infer-schema",
+          "starting-field-strategy": "ROOT_NODE"
+        },
+        "propertyDescriptors": {},
+        "controllerServiceApis": [
+          {
+            "type": "org.apache.nifi.serialization.RecordReaderFactory",
+            "bundle": {
+              "group": "org.apache.nifi",
+              "artifact": "nifi-standard-services-api-nar",
+              "version": "2.6.0"
+            }
+          }
+        ],
+        "scheduledState": "ENABLED",
+        "bulletinLevel": "WARN",
+        "componentType": "CONTROLLER_SERVICE",
+        "groupIdentifier": "e06905f5-786d-53b6-a0d7-cdb852309564"
+      },
+      {
+        "identifier": "d86e5264-d5aa-55a9-b102-0a74f5bfb62a",
+        "instanceIdentifier": "65cec54f-3dfd-5169-9023-c43141d59851",
+        "name": "Change rows (JSON writer)",
+        "comments": "",
+        "type": "org.apache.nifi.json.JsonRecordSetWriter",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-record-serialization-services-nar",
+          "version": "2.6.0"
+        },
+        "properties": {
+          "Schema Write Strategy": "no-schema",
+          "schema-access-strategy": "inherit-record-schema",
+          "Pretty Print JSON": "false",
+          "suppress-nulls": "never-suppress",
+          "output-grouping": "output-oneline",
+          "compression-format": "none"
+        },
+        "propertyDescriptors": {},
+        "controllerServiceApis": [
+          {
+            "type": "org.apache.nifi.serialization.RecordSetWriterFactory",
+            "bundle": {
+              "group": "org.apache.nifi",
+              "artifact": "nifi-standard-services-api-nar",
+              "version": "2.6.0"
+            }
+          }
+        ],
+        "scheduledState": "ENABLED",
+        "bulletinLevel": "WARN",
+        "componentType": "CONTROLLER_SERVICE",
+        "groupIdentifier": "e06905f5-786d-53b6-a0d7-cdb852309564"
+      },
+      {
+        "identifier": "1e29254f-34ba-54f6-83a2-01706fb8dff1",
+        "instanceIdentifier": "4410a899-ed9f-5f0b-b113-8262a5a4d53d",
+        "name": "Kafka (CDP Streams Messaging)",
+        "comments": "",
+        "type": "org.apache.nifi.kafka.service.Kafka3ConnectionService",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-kafka-3-service-nar",
+          "version": "2.6.0"
+        },
+        "properties": {
+          "bootstrap.servers": "#{kafka.brokers}",
+          "security.protocol": "#{kafka.security.protocol}",
+          "sasl.mechanism": "#{kafka.sasl.mechanism}",
+          "sasl.username": "#{cdp.workload.user}",
+          "sasl.password": "#{cdp.workload.password}",
+          "SSL Context Service": "e8785ffc-c51a-55bf-b1d7-73e9300f353a",
+          "max.block.ms": "30 sec",
+          "ack.wait.time": "30 sec"
+        },
+        "propertyDescriptors": {
+          "SSL Context Service": {
+            "name": "SSL Context Service",
+            "displayName": "SSL Context Service",
+            "identifiesControllerService": true,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "sasl.password": {
+            "name": "sasl.password",
+            "displayName": "sasl.password",
+            "identifiesControllerService": false,
+            "sensitive": true,
+            "dynamic": false
+          }
+        },
+        "controllerServiceApis": [
+          {
+            "type": "org.apache.nifi.kafka.service.api.KafkaConnectionService",
+            "bundle": {
+              "group": "org.apache.nifi",
+              "artifact": "nifi-kafka-service-api-nar",
+              "version": "2.6.0"
+            }
+          }
+        ],
+        "scheduledState": "ENABLED",
+        "bulletinLevel": "WARN",
+        "componentType": "CONTROLLER_SERVICE",
+        "groupIdentifier": "e06905f5-786d-53b6-a0d7-cdb852309564"
+      }
+    ],
+    "parameterContextName": "themepark-ingest",
+    "defaultFlowFileExpiration": "0 sec",
+    "defaultBackPressureObjectThreshold": 10000,
+    "defaultBackPressureDataSizeThreshold": "1 GB",
+    "scheduledState": "ENABLED",
+    "executionEngine": "INHERITED",
+    "maxConcurrentTasks": 1,
+    "statelessFlowTimeout": "1 min",
+    "flowFileConcurrency": "UNBOUNDED",
+    "flowFileOutboundPolicy": "STREAM_WHEN_AVAILABLE",
+    "componentType": "PROCESS_GROUP"
+  },
+  "externalControllerServices": {
+    "e8785ffc-c51a-55bf-b1d7-73e9300f353a": {
+      "identifier": "e8785ffc-c51a-55bf-b1d7-73e9300f353a",
+      "name": "Default NiFi SSL Context Service"
+    }
+  },
+  "parameterContexts": {
+    "themepark-ingest": {
+      "name": "themepark-ingest",
+      "parameters": [
+        {
+          "name": "generator.url",
+          "description": "Base URL of the data generator, without a trailing slash.",
+          "sensitive": false,
+          "provided": false,
+          "value": "https://generator.example.com"
+        },
+        {
+          "name": "generator.ingest.token",
+          "description": "GENERATOR_INGEST_TOKEN: read access to the generator's change feed only.",
+          "sensitive": true,
+          "provided": false,
+          "value": null
+        },
+        {
+          "name": "export.consumer",
+          "description": "Cursor name on the generator. A new name starts from the beginning.",
+          "sensitive": false,
+          "provided": false,
+          "value": "cdf"
+        },
+        {
+          "name": "export.batch.size",
+          "description": "Rows per request (the generator caps it).",
+          "sensitive": false,
+          "provided": false,
+          "value": "5000"
+        },
+        {
+          "name": "kafka.brokers",
+          "description": "Kafka bootstrap servers, host:9093,host:9093.",
+          "sensitive": false,
+          "provided": false,
+          "value": null
+        },
+        {
+          "name": "kafka.topic.prefix",
+          "description": "Topics are <prefix>.<table-with-dashes>.",
+          "sensitive": false,
+          "provided": false,
+          "value": "themepark"
+        },
+        {
+          "name": "kafka.security.protocol",
+          "description": "SASL_SSL for CDP Streams Messaging.",
+          "sensitive": false,
+          "provided": false,
+          "value": "SASL_SSL"
+        },
+        {
+          "name": "kafka.sasl.mechanism",
+          "description": "PLAIN with the CDP workload user.",
+          "sensitive": false,
+          "provided": false,
+          "value": "PLAIN"
+        },
+        {
+          "name": "cdp.workload.user",
+          "description": "CDP workload user with produce rights on the topics.",
+          "sensitive": false,
+          "provided": false,
+          "value": null
+        },
+        {
+          "name": "cdp.workload.password",
+          "description": "That user's workload password.",
+          "sensitive": true,
+          "provided": false,
+          "value": null
+        }
+      ],
+      "inheritedParameterContexts": [],
+      "componentType": "PARAMETER_CONTEXT"
+    }
+  },
+  "flowEncodingVersion": "1.0",
+  "parameterProviders": {},
+  "latest": false
+}

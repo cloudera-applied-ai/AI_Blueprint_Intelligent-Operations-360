@@ -1,0 +1,72 @@
+name: Theme Park Operations
+description: >-
+  Operations 360 for a simulated theme park: one command center for safety,
+  security, maintenance and guest flow, with incident response, playbooks run
+  by an agent harness, and an LLM shift handover. The Cloudera data services
+  (DataFlow, Streams Messaging, Data Engineering, Iceberg, Data Warehouse) are
+  shown as connectors on the Settings page.
+  The data generator itself runs elsewhere (Docker) behind an HTTPS URL.
+author: Cloudera
+specification_version: 1.0
+prototype_version: 2.0
+date: "2026-10-16"
+
+# No environment variables: every setting (the generator and its tokens, the
+# agents and the LLM) is entered on the application's Settings page once it is
+# running.
+
+runtimes:
+  - editor: JupyterLab
+    kernel: Python 3.11
+    edition: Standard
+
+tasks:
+  - type: create_job
+    name: Install dependencies
+    entity_label: install_deps
+    script: cml/install_deps.py
+    arguments: ""
+    kernel: python3
+    short_summary: Create the job that installs Node.js 22 and the npm packages
+    long_summary: >-
+      Installs Node.js 22 in user space via nvm, and the application's npm
+      dependencies.
+    cpu: 2
+    memory: 4
+
+  - type: run_job
+    entity_label: install_deps
+    short_summary: Install the dependencies
+
+  - type: create_job
+    name: Build frontend
+    entity_label: build_frontend
+    script: cml/build_frontend.py
+    arguments: ""
+    kernel: python3
+    short_summary: Create the job that builds the dashboard (re-run after changing a VITE_* variable)
+    long_summary: >-
+      Builds the React dashboard into theme-park-application/web/dist with
+      VITE_BACKEND_URL=/, so it calls the application's own origin.
+    cpu: 2
+    memory: 4
+
+  - type: run_job
+    entity_label: build_frontend
+    short_summary: Build the dashboard
+
+  - type: start_application
+    name: Theme Park Operations
+    subdomain: themepark-ops
+    script: cml/start_app.py
+    kernel: python3
+    short_summary: Serve the command center, the analytics API and the agent harness
+    long_summary: >-
+      Runs the application on CDSW_APP_PORT. Open it and go to Settings: enter
+      the generator's URL and its two tokens, and choose the LLM. It reads the
+      generator's data with the ingest token and proxies the generator's live
+      views, /ws and control plane with the app token.
+    environment_variables:
+      TASK_TYPE: START_APPLICATION
+    cpu: 2
+    memory: 4

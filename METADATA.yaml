@@ -1,0 +1,55 @@
+# Cloudera Blueprint catalog metadata
+# Populate fields used by the master blueprint website and internal catalog.
+
+# --- Identity ---
+name: "Intelligent Operations 360"
+slug: "ai-blueprint-intelligent-operations-360"
+description: >-
+  Operations command center for a simulated theme park: safety, security,
+  maintenance, guest flow, incident playbooks, agent harness, and LLM shift
+  handover on Cloudera AI—with optional reference pipelines for DataFlow,
+  Kafka, Spark, Iceberg, and the Data Warehouse.
+reprise_link: "" # Add public Reprise URL when available
+
+# --- Classification (website filters) ---
+catalog_classification:
+  - Launchable (AMP)
+launchable: true
+lifecycle_status: Active
+
+# --- Industry & alignment ---
+industry: General
+industry_alignment: Horizontal
+target_vertical: "Theme parks & attractions"
+
+# --- Tags (website search & browse) ---
+tags:
+  - operations-360
+  - intelligent-operations
+  - agents
+  - llm
+  - cloudera-ai
+  - data-in-motion
+
+# --- Relationships ---
+product_mapping:
+  - Cloudera Machine Learning
+  - Cloudera AI Inference Service
+  - Cloudera Data in Motion
+  - Cloudera Data Warehouse
+  - Apache Iceberg
+
+# --- Provenance ---
+publisher: cloudera
+source: Internal
+
+# --- Repository & assets ---
+public_github_link: "https://github.com/cloudera-applied-ai/AI_Blueprint_Intelligent-Operations-360"
+
+# --- Ownership ---
+maintainer_name: "Michael Schuler"
+
+# --- Dates ---
+date_created: "2026-10-16"
+date_updated: "2026-12-01"
+published_date: "2026-12-01"

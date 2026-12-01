@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+package-lock.json.bak
+
+# Secrets — never commit these. The original repo committed .env with live
+# OpenAI and Pinecone keys plus .encryption.key, and they remain in its history.
+.env
+.env.local
+.env.*.local
+*.key
+.encryption.key
+.config_key
+
+# Legacy database artifacts from the DuckDB era
+*.duckdb
+*.duckdb.wal
+*.wal
+*.db
+*.sqlite
+*.sqlite3
+
+# Core dumps — the original repo committed ~23 GB of these because no rule matched
+core
+core.*
+
+# Runtime
+*.log
+logs/
+*.pid
+output/
+data/*.json
+!data/.gitkeep
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Claude Code
+.claude/
+*.claude.json

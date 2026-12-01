@@ -1,0 +1,37 @@
+{
+  "name": "theme-park-data-generator",
+  "version": "2.0.0",
+  "description": "Synthetic theme park and cruise data generator. Simulates visitors, movements, purchases, social posts, IoT sensors and cruise operations into Postgres.",
+  "main": "src/index.js",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "generate": "node scripts/backfill.js",
+    "verify": "node scripts/verify-dataset.js",
+    "test": "node test/dal.test.js && node test/simulation.test.js && node test/export.test.js && node test/field-ops.test.js",
+    "test:dal": "node test/dal.test.js",
+    "test:export": "node test/export.test.js",
+    "test:repro": "bash test/reproducibility.test.sh",
+    "test:all": "node test/dal.test.js && node test/simulation.test.js && node test/export.test.js && bash test/reproducibility.test.sh"
+  },
+  "dependencies": {
+    "@faker-js/faker": "^10.0.0",
+    "compression": "^1.7.5",
+    "cors": "^2.8.5",
+    "crypto-js": "^4.2.0",
+    "csv-parser": "^3.0.0",
+    "date-fns": "^4.1.0",
+    "dotenv": "^17.2.1",
+    "express": "^4.21.5",
+    "helmet": "^8.1.0",
+    "morgan": "^1.10.1",
+    "node-cron": "^4.2.1",
+    "pg": "^8.13.1",
+    "uuid": "^11.1.0",
+    "ws": "^8.18.3"
+  }
+}

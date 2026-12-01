@@ -30,9 +30,9 @@
 
 ## Demo
 
-Record or host a walkthrough after you complete [Quickstart / Guide](#quickstart--guide): open the command center, trigger or acknowledge an incident, run a playbook step, and review the agent harness and LLM shift handover on **Settings**.
+**Reprise / walkthrough:** [https://app.getreprise.com/present/4yje7ZX](https://app.getreprise.com/present/4yje7ZX)
 
-_Add a [Reprise](https://www.getreprise.com/) or video link in [`METADATA.yaml`](METADATA.yaml) when a public demo is published._
+After deployment, open the command center, work an incident through its playbook, and review the agent harness and LLM shift handover on **Settings**—or follow the guided tour in Reprise.
 
 ## Use Case
 

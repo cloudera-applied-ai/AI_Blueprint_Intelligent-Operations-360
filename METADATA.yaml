@@ -9,7 +9,7 @@ description: >-
   maintenance, guest flow, incident playbooks, agent harness, and LLM shift
   handover on Cloudera AI—with optional reference pipelines for DataFlow,
   Kafka, Spark, Iceberg, and the Data Warehouse.
-reprise_link: "" # Add public Reprise URL when available
+reprise_link: "https://app.getreprise.com/present/4yje7ZX"
 
 # --- Classification (website filters) ---
 catalog_classification:
